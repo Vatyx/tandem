@@ -6,8 +6,8 @@ Run **Play Godot.command** on this Mac, or import **project.godot** into Godot 4
 
 - Move inside the playground to control the selected cursor immediately. Esc releases your mouse until you click. L resumes at the current position.
 - Push another cursor by moving into it. Hold the left mouse button or Space while touching a cursor or pointing at a toy to carry it. Release to drop.
-- Tab and Shift+Tab cycle players. Number keys 1–8 select a player.
-- Plus and minus change the number of cursors and reset the room. R resets the layout.
+- In local play, Tab and Shift+Tab cycle players. Number keys 1–8 select a player.
+- In local play, plus and minus change the number of cursors and reset the room. R resets the layout.
 - B shows collision bounds. Purple marks pickup areas and pointer tips. Blue shows player and wall contacts. Orange shows toy clearance against walls.
 
 Run the physics checks from this directory with `godot --headless --script tests.gd`.
