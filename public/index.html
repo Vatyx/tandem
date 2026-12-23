@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#e7e2ff">
+  <title>Tandem · Cursor playground</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="game.css">
+  <link rel="stylesheet" href="ui.css">
+  <link rel="stylesheet" href="editor.css">
+  <script type="module" src="main.mjs"></script>
+</head>
+<body class="menu">
+  <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <symbol id="pencil" viewBox="0 0 24 24"><path d="M4 15 16 3q1.5-1.5 3 0l2 2q1.5 1.5 0 3L9 20l-6 1zM14 5l5 5M4 15l5 5M14 21h7"/></symbol>
+      <symbol id="plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" stroke-width="3"/></symbol>
+      <symbol id="door" viewBox="0 0 24 24"><path d="M14 3h5q2 0 2 2v14q0 2-2 2h-5M2 12h13M10 7l5 5-5 5"/></symbol>
+      <symbol id="debugIcon" viewBox="0 0 24 24"><path d="M8 5 6 2M16 5l2-3M4 9h16M2 14h4m12 0h4M3 20l3-2m12 0 3 2M12 14v7"/><rect x="6" y="4" width="12" height="17" rx="6"/></symbol>
+      <symbol id="users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.6"/><path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1M16 5a3.6 3.6 0 0 1 0 7m2 3q4 1 4 5"/></symbol>
+      <symbol id="invite" viewBox="0 0 24 24"><circle cx="9" cy="7.5" r="4"/><path d="M2 20.5v-1A5.5 5.5 0 0 1 7.5 14h3a5.5 5.5 0 0 1 5.5 5.5v1M19.5 6.5v6m-3-3h6"/></symbol>
+      <symbol id="bot" viewBox="0 0 24 24"><rect x="3" y="7.5" width="18" height="13" rx="4"/><path d="M12 7V3M10.5 3h3M8.5 13v2m7-2v2M1 13v2m22-2v2"/></symbol>
+      <symbol id="paint" viewBox="0 0 24 24"><path d="M12 2C6 2 2 6 2 12s4.5 10 10 10c2 0 3-1.1 2.3-3.2-.7-2.3.5-3.8 2.4-3.8H18c2.5 0 4-1.9 4-4C22 5.7 17 2 12 2Z"/><g stroke-width="3.2"><path d="M7.2 14h0M8.3 9h0M13 7.2h0M17.4 9.7h0"/></g></symbol>
+      <symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4.5v-15L7 9ZM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/></symbol>
+      <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4.5v-15L7 9Zm13 1 5 5m-5 0 5-5"/></symbol>
+      <symbol id="question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 5 2l-2 1.7v.8M12 17h0" stroke-width="2.5"/></symbol>
+      <symbol id="reset" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 .5 6M4 4v6h6"/></symbol>
+      <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+      <symbol id="shrink" viewBox="0 0 24 24"><path d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/></symbol>
+      <symbol id="lock" viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
+      <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" stroke-width="3"/></symbol>
+      <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M4.5 15Q3 14.5 3 13V6q0-3 3-3h7q2 0 2 1.5"/></symbol>
+      <symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6" stroke-width="2.8"/></symbol>
+      <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6" stroke-width="3"/></symbol>
+      <symbol id="move" viewBox="0 0 24 24"><path d="M4 3 21 12 14 13 18 20 14 22 10 15 5 20Z"/></symbol>
+      <symbol id="mouse" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 2v8H5a7 7 0 0 1 7-8Z" fill="currentColor" stroke-width="1.1"/><path d="M5 10h14"/></symbol>
+      <symbol id="ping" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="7"/><path d="M2 9a11 11 0 0 1 7-7m6 20a11 11 0 0 0 7-7"/></symbol>
+    </defs>
+  </svg>
+  <main>
+    <header>
+      <h1><button id="home" aria-label="Main menu" title="Main menu"><img src="mark.svg" alt="">Tandem</button></h1>
+      <nav aria-label="Game controls">
+        <button id="sound" class="icon" title="Mute sounds" aria-label="Mute sounds"><svg><use href="#speaker"/></svg></button>
+        <button id="help" class="icon" title="How to play" aria-label="How to play"><svg><use href="#question"/></svg></button>
+        <button id="debug" title="Debug tools" aria-label="Debug tools" class="icon"><svg><use href="#debugIcon"/></svg></button>
+        <button id="edit" title="Level editor" aria-label="Level editor"><svg><use href="#pencil"/></svg><span>Level editor</span></button>
+        <button id="customize" aria-label="Customize cursor" title="Customize cursor"><svg><use href="#paint"/></svg><span>Customize</span></button>
+        <button id="share" class="primary"><svg><use href="#invite"/></svg>Invite<span class="more">&nbsp;friends</span></button>
+      </nav>
+    </header>
+    <section id="arena" aria-label="Shared playground">
+      <svg id="board" viewBox="0 0 1200 660" preserveAspectRatio="none" role="application" tabindex="0" aria-label="Click to play. Move your mouse or use WASD to push other cursors. Hold the mouse button or Space to carry objects.">
+        <g id="walls"></g>
+        <g id="objects"></g>
+        <g id="effects"></g>
+      </svg>
+      <div class="board-tools">
+        <button id="roster" aria-label="Players and practice bots" aria-haspopup="dialog">
+          <svg><use href="#users"/></svg><span id="count">1 player</span>
+          <span id="bots"><svg><use href="#bot"/></svg>2 bots</span>
+          <svg class="chevron"><use href="#down"/></svg>
+        </button>
+        <div class="end">
+          <button id="capture" title="Play (L) · Esc releases the pointer" aria-label="Click to play"><svg><use href="#lock"/></svg><span>Click to play</span></button>
+          <button id="restart" class="icon" title="Reset playground" aria-label="Reset playground"><svg><use href="#reset"/></svg></button>
+          <button id="fullscreen" class="icon" title="Full screen" aria-label="Full screen"><svg><use href="#expand"/></svg></button>
+        </div>
+      </div>
+      <div id="stageTitle"></div>
+      <output id="coordinates" hidden></output>
+      <div id="roundMessage" hidden></div>
+      <div id="menuScene">
+        <div class="intro">
+          <div class="wordmark"><img src="mark.svg" alt="">Tandem</div>
+          <p>A co-op game for 1–8 cursors</p>
+          <div class="menu-buttons">
+            <button id="create" class="primary"><svg><use href="#plus"/></svg>Create lobby</button>
+            <button id="join"><svg><use href="#door"/></svg>Join lobby</button>
+          </div>
+          <div class="menu-tools">
+            <button id="dress"><svg><use href="#paint"/></svg>Customize</button>
+            <button id="design"><svg><use href="#pencil"/></svg>Level editor</button>
+          </div>
+        </div>
+      </div>
+      <div id="toast" role="status"></div>
+    </section>
+    <footer>
+      <button id="room" title="Room details and join by code"><i id="light"></i><span id="status">Creating room…</span><b id="code"></b><svg><use href="#down"/></svg></button>
+      <div id="details">
+        <button id="course"><span>Campaign</span><svg><use href="#down"/></svg></button>
+        <span id="objective"></span>
+        <button id="ready" class="primary"><svg><use href="#check"/></svg><span>Ready</span></button>
+      </div>
+    </footer>
+    <svg id="cursorLayer" viewBox="0 0 1200 660" preserveAspectRatio="none" aria-hidden="true">
+      <g id="players"></g>
+      <g id="collisionBounds"></g>
+    </svg>
+  </main>
+  <dialog id="modal" aria-labelledby="modalTitle">
+    <div class="box">
+      <button id="close" aria-label="Close"><svg><use href="#x"/></svg></button>
+      <h2 id="modalTitle"></h2>
+      <div id="contents"></div>
+    </div>
+  </dialog>
+</body>
+</html>

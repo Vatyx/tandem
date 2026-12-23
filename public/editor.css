@@ -1,0 +1,119 @@
+body.editing main{container-type:inline-size}
+body.editing header{display:flex!important}
+body.editing #menuScene,body.editing #roundMessage,body.editing #stageTitle{display:none!important}
+body.editing header nav,body.editing footer,body.editing .board-tools,
+body.editing #board>:not(defs,#ed-layer){display:none!important}
+body.editing #arena{padding-top:0}
+body.editing #board{cursor:var(--pointer);display:block;visibility:visible;pointer-events:auto}
+.ed-header,.ed-tools,.ed-draw,.ed-actions,.ed-files,.ed-reset{display:flex;align-items:center;gap:10px}
+.ed-header{flex:1;min-width:0}
+.ed-title{border-left:2px solid #bbb2e6;margin-left:19px;padding-left:18px;min-width:0}
+.ed-title strong{display:block;font:630 25px/1.1 -apple-system,sans-serif;letter-spacing:-.45px}
+.ed-hint{font-size:14px;display:block;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ed-hint.ed-error{color:#9a2544}
+.ed-files{margin-left:auto;padding-right:12px;border-right:2px solid #bbb2e6}
+.ed-header button{gap:7px;padding:0 15px}
+.ed-header .ed-cancel svg{display:none}
+.ed-header .ed-play svg{width:18px}
+.ed-tools{justify-content:space-between;margin-top:22px}
+.ed-tools button{border:0;border-radius:13px;gap:7px;height:42px;padding:0 14px;font-size:15px}
+.ed-tools button svg{width:21px;height:21px}
+.ed-tools button:disabled{opacity:.48}
+.ed-tools button[aria-pressed=true]{color:white;background:var(--violet)}
+.ed-tools .ed-snap[aria-pressed=true]{color:#4430a2;background:#e3ddff}
+.ed-tools .ed-draw{gap:0;background:var(--paper);border-radius:14px;border:var(--line);}
+.ed-draw button{height:40px;border:0;border-radius:0;box-shadow:none}
+.ed-draw button:first-child{border-radius:11px 0 0 11px}
+.ed-draw button:last-child{border-radius:0 11px 11px 0}
+.ed-draw button + button{border-left:1px solid #dfe3ec}
+.ed-draw button:hover:not(:active,:disabled),.ed-draw button:active:not(:disabled){transform:none}
+.ed-draw button[aria-pressed=true]:hover:not(:active,:disabled){color:white;background:var(--violet)}
+.ed-draw button.ed-hazard[aria-pressed=true]{background:#dc4549}
+.ed-draw button.ed-goal[aria-pressed=true]{background:#168250}
+.ed-draw button.ed-hazard[aria-pressed=true]:hover:not(:active,:disabled){background:#dc4549}
+.ed-draw button.ed-goal[aria-pressed=true]:hover:not(:active,:disabled){background:#168250}
+.ed-actions{margin-right:auto;margin-left:6px}
+.ed-actions :is(.ed-undo,.ed-redo){width:42px;padding:0}
+.ed-actions :is(.ed-undo,.ed-redo) span{display:none}
+.ed-key{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:14px;margin-right:auto;white-space:nowrap}
+.ed-key b{width:26px;height:26px;border-radius:50%;border:1.8px dashed #a29bbc;background:#eee8ff;display:grid;place-content:center;font-weight:900}
+.ed-reset{gap:0}
+.ed-reset button{border:0;box-shadow:none;background:transparent;padding:0 10px}
+.ed-reset button:hover:not(:active,:disabled){background:#ffffff70}
+.ed-prop{stroke:none;stroke-linejoin:round;stroke-linecap:round}
+.ed-selection{stroke:#6447dd;stroke-width:2.3;stroke-dasharray:6 4;fill:none}
+.ed-selection.ed-error{stroke:#df2744}
+.ed-selection>*{vector-effect:non-scaling-stroke}
+.ed-selection .ed-handle{stroke-dasharray:none;fill:white;stroke-width:2}
+.ed-starts circle{fill:#eee8ff;fill-opacity:.6;stroke:#a29bbc;stroke-width:1.8;stroke-dasharray:6 4}
+.ed-starts text{fill:#847aa7;font:900 17px Nunito,sans-serif;text-anchor:middle}
+@container (max-width:1080px){
+  .ed-key{display:none}
+}
+@container (max-width:980px){
+  .ed-actions,.ed-header,.ed-files{gap:8px}
+  .ed-tools button,.ed-header button{padding:0 11px}
+  .ed-tools button{height:39px}
+  .ed-actions{margin-left:0}
+  .ed-actions :is(.ed-undo,.ed-redo,.ed-delete){width:39px;padding:0}
+  .ed-delete span,.ed-reset button span,.ed-files button span{display:none}
+  .ed-reset button{padding:0;width:38px}
+  .ed-files button{padding:0;width:42px;height:42px}
+  .ed-title{margin-left:13px;padding-left:13px}
+  .ed-title strong{font-size:22px}
+  .ed-hint{font-size:13px}
+}
+@container (max-width:805px){
+  .ed-tools,.ed-actions,.ed-header,.ed-files{gap:7px}
+  .ed-tools button{font-size:14px;padding:0 8px;height:36px;gap:4px}
+  .ed-tools button svg{width:18px;height:18px}
+  .ed-reset button,.ed-actions button{padding:0;width:36px}
+  .ed-snap span,.ed-header .ed-cancel span{display:none}
+  .ed-header button{font-size:15px;height:38px;border-radius:11px;border-width:2px}
+  .ed-header :is(.ed-load,.ed-save,.ed-cancel){padding:0;width:38px}
+  .ed-header .ed-cancel svg{display:block}
+  .ed-title{margin-left:10px;padding-left:10px}
+  .ed-files{padding-right:8px}
+}
+@container (max-width:670px){
+  .ed-header .ed-hint{display:none}
+  .ed-header .ed-title{margin-left:7px;padding-left:8px}
+  .ed-title strong{font-size:18px}
+  .ed-tools{margin-top:16px}
+  .ed-draw button span{display:none}
+  .ed-draw button{width:40px;padding:0}
+  .ed-tools button svg{width:20px;height:20px}
+  .ed-header .ed-play span{font-size:0}
+  .ed-header .ed-play span:before{content:'Play';font-size:15px}
+}
+@container (max-width:495px){
+  header h1,body.editing #home{font-size:0;gap:0}
+  .ed-header .ed-title{border:0;padding:0}
+  .ed-header,.ed-files{gap:6px}
+  .ed-header button{height:34px;padding:0 9px;gap:4px}
+  .ed-header :is(.ed-load,.ed-save,.ed-cancel){width:32px}
+  .ed-header button svg{height:18px;width:18px}
+  .ed-header .ed-play svg{display:none}
+  .ed-tools{flex-wrap:wrap;gap:10px}
+  .ed-draw{width:100%}
+  .ed-draw button{flex:1}
+  .ed-draw button span{display:inline;font-size:13px}
+  .ed-draw button svg{width:17px;height:17px}
+  .ed-actions button.ed-snap{width:auto;padding:0 8px}
+  .ed-snap span{display:inline}
+}
+@container (max-width:330px){
+  .ed-header .ed-title strong{font-size:16px}
+  .ed-header .ed-title{flex-shrink:1}
+  .ed-draw button span{font-size:12px}
+  .ed-draw button svg{width:15px;height:15px}
+}
+@media (min-width:851px) and (max-height:790px){
+  body.editing main{width:min(94vw,calc((100svh - 160px)*1.81818));min-width:min(94vw,590px)}
+  .ed-tools{margin-top:18px}
+}
+@media (max-height:540px) and (orientation:landscape){
+  body.editing main{width:min(95vw,calc((100svh - 124px)*1.81818));min-width:min(95vw,500px)}
+  body.editing header{margin-bottom:12px}
+  .ed-tools{margin-top:13px}
+}
