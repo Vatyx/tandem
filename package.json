@@ -4,10 +4,23 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=18"
+    "node": ">=22.12.0"
   },
   "scripts": {
-    "build": "./build-mac.command",
-    "test": "node --test"
-  }
+    "build": "node scripts/build.mjs",
+    "test": "node --test",
+    "start": "electron . --dev",
+    "build:win": "node scripts/build.mjs win32",
+    "build:mac": "node scripts/build.mjs darwin"
+  },
+  "dependencies": {
+    "koffi": "3.5.1"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.8.2",
+    "yazl": "3.3.1"
+  },
+  "main": "desktop/main.mjs",
+  "productName": "Tandem"
 }

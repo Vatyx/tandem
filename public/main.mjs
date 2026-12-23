@@ -1,11 +1,16 @@
-import { draw } from './render.mjs'
-import { Session } from './session.mjs'
+import { draw as initialDraw } from './render.mjs'
+import { Session as InitialSession } from './session.mjs'
 import { connect } from './peers.mjs'
 import { play, unlock, setSound } from './feedback.mjs'
-import { COLORS, HATS, PLAYGROUND, TIP, cleanName } from './game.mjs'
-import { openEditor, normalizeLevel } from './editor.mjs'
-import { hat, arrow } from './art.mjs'
+import * as initialGame from './game.mjs'
+import * as initialEditor from './editor.mjs'
+import * as initialArt from './art.mjs'
 import { CAMPAIGN } from './levels.mjs'
+
+let draw=initialDraw, Session=InitialSession
+let { COLORS, HATS, PLAYGROUND, TIP, cleanName } = initialGame
+let { openEditor, normalizeLevel } = initialEditor
+let { hat, arrow } = initialArt
 
 const $ = id => document.getElementById(id)
 const board = $('board'), modal = $('modal'), body = document.body
@@ -49,9 +54,9 @@ $('sound').onclick = () => {
 const icon = name => `<svg aria-hidden="true"><use href="#${name}"/></svg>`
 const keys = new Set()
 let sample, finger, pressed, repaintUntil=0, hudKey='', oldTime=0
-const native = window.webkit?.messageHandlers?.tandem
+const native = window.tandemDesktop
 if (!native) {
-  body.textContent='Launch Tandem.app to play.'
+  body.textContent='Launch the Tandem desktop app to play.'
   throw new Error('Tandem needs its native window.')
 }
 let nativeLocked = false
@@ -78,7 +83,7 @@ function nativePoint(type, input) {
   const x=left+Math.max(1,p.x+TIP.x)*width/1200
   const y=top+Math.max(1,p.y+TIP.y)*height/660
   // Leave normal mouse travel alone. A delayed warp to an earlier input
-  // would undo newer movement that has already reached macOS.
+  // would undo newer movement that has already reached the operating system.
   const same=lastTarget && lastTarget.x===x && lastTarget.y===y
   lastTarget={x,y}
   if(type==='warp') {
@@ -110,7 +115,7 @@ function lockMouse() {
   captureChanged()
 }
 $('capture').onclick=lockMouse
-// Canceling pointerdown suppresses compatibility mouse events on WebKit.
+// Canceling pointerdown suppresses compatibility mouse events.
 // Use one pointer stream through the whole drag, including over controls.
 window.addEventListener('pointermove',e=>{
   if(!locked() || !active() || !e.isPrimary) return
@@ -218,7 +223,7 @@ function connectionError(reason) {
     'not-found':'No lobby with that code is running here. Check the code and server address.',
     taken:'This code is already in use.', full:'This lobby already has eight players.',
     invalid:'That lobby code is invalid.', closed:'The host closed this lobby.',
-    unsupported:'WebRTC is unavailable on this Mac. You can still play locally.',
+    unsupported:'WebRTC is unavailable on this computer. You can still play locally.',
     offline:'The room server is unreachable.', failed:'Couldn’t connect to the host. Check your network and try again.'
   }
   if(room?.isHost) {
@@ -261,7 +266,7 @@ modal.addEventListener('close', () => {
 $('create').onclick = () => begin()
 function joinDialog(problem, code='', address='') {
   show('Join lobby',`
-    <p>Enter a code from a Mac on your network, or paste an invite link.</p>
+    <p>Enter a code from a player on your network, or paste an invite link.</p>
     <form id="joinForm"><label>Lobby code or invite<input id="joinCode" maxlength="160" placeholder="ABC123" autocomplete="off" autocapitalize="off" required></label>
     <details id="manual"><summary>Enter host address</summary><label>Host address<input id="hostAddress" placeholder="192.168.1.5:4187" autocomplete="off"></label></details>
     <p class="err" id="problem" hidden></p>
@@ -656,4 +661,28 @@ function frame(now) {
   if (nativeLocked && active()) nativePoint('warp')
 }
 requestAnimationFrame(frame)
+// The development loader is absent from the packaged game.
+window.tandemDev?.attach({
+  busy: () => !!room || editing() || modal.open,
+  editing,
+  notice,
+  replace({render,session,game,art,editor,sync}) {
+    draw=render.draw
+    Session=session.Session
+    ;({ COLORS, HATS, PLAYGROUND, TIP, cleanName } = game)
+    ;({ hat, arrow } = art)
+    ;({ openEditor, normalizeLevel } = editor)
+    if (room) {
+      Object.setPrototypeOf(room,Session.prototype)
+      for (const track of room.timelines.values()) Object.setPrototypeOf(track,sync.Timeline.prototype)
+    }
+    for (const id of ['players','objects','walls','collisionBounds']) $(id).replaceChildren()
+    pointerStyle=null
+    updatePointer(room?.game ? room.me : style)
+    repaintUntil=performance.now()+200
+  }
+})
+native.onRelease(window.tandemReleased)
+window.addEventListener('tandem-release',window.tandemReleased)
+native.onInvite(window.tandemJoin)
 native.postMessage({type:'ready'})

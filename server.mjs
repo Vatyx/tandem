@@ -87,7 +87,7 @@ function lanUrls(port) {
   return [...new Set(urls)]
 }
 
-async function serveFile(pathname, res) {
+async function serveFile(pathname, res, dev) {
   let path
   try {
     path = decodeURIComponent(pathname === '/' ? '/index.html' : pathname)
@@ -98,12 +98,14 @@ async function serveFile(pathname, res) {
     return res.writeHead(404).end()
   }
   try {
-    const file = await realpath(join(PUBLIC, path))
+    const root = dev?.root ?? PUBLIC
+    const file = await realpath(join(root, path))
     const mime = MIME[extname(file).toLowerCase()]
-    if (!mime || !file.startsWith(PUBLIC) || !(await stat(file)).isFile()) {
+    if (!mime || !file.startsWith(root) || !(await stat(file)).isFile()) {
       return res.writeHead(404).end()
     }
-    const bytes = await readFile(file)
+    let bytes = await readFile(file)
+    if (dev && path === '/index.html') bytes = dev.inject(bytes)
     res.writeHead(200, { 'Content-Type': mime, 'Content-Length': bytes.length }).end(bytes)
   } catch {
     res.writeHead(404).end()
@@ -204,7 +206,7 @@ function acceptSignal(rooms, req, res) {
   })
 }
 
-export function createServer(env = process.env) {
+export function createServer(env = process.env, dev = null) {
   const getIceServers = configureIce(env)
   const rooms = new Map()
   const token = env.TANDEM_NATIVE_TOKEN
@@ -227,12 +229,13 @@ export function createServer(env = process.env) {
     }
     if (!url.pathname.startsWith('/api/')) {
       if (!['GET', 'HEAD'].includes(req.method)) return res.writeHead(405).end()
-      return serveFile(url.pathname, res)
+      return serveFile(dev ? dev.resolve(url.pathname) : url.pathname, res, dev)
     }
     if ((origin && origin !== 'http://' + host && origin !== 'https://' + host) ||
         ['same-site', 'cross-site'].includes(req.headers['sec-fetch-site'])) {
       return res.writeHead(403).end()
     }
+    if (authorized && dev && req.method === 'GET' && dev.route(url.pathname, res)) return
     if (lan.route(req, res, url)) return
     if (url.pathname === '/api/info' && req.method === 'GET') {
       const urls = lanUrls(req.socket.localPort)
@@ -242,6 +245,7 @@ export function createServer(env = process.env) {
     if (url.pathname === '/api/signal' && req.method === 'POST') return acceptSignal(rooms, req, res)
     res.writeHead(404).end()
   })
+  if (dev) server.once('close', () => dev.close())
   const lan = installLAN(server, {hasRoom:key=>rooms.has(key)})
   return server
 }
