@@ -1,5 +1,17 @@
 # Tandem
 
+[Download the Godot playtest](https://tandem-vatyx.onrender.com/) for macOS or Windows x64. Extract the whole archive and open Tandem. No Godot installation is required. The Mac app is ad hoc signed and unnotarized. The Windows app is unsigned.
+
+**Create lobby** gives you a six-character code. Click **Copy code** to share it with friends, then have them choose **Join lobby**. Private rooms try peer-to-peer cursor updates, which can share network addresses with other members. **Quick match** joins an open public lobby using the relay. Both support up to eight people. The free server can take about a minute to wake up.
+
+Move while you wait. Press Enter to ready up. When everyone is ready the shared playground resets and starts. Press M to return to the menu. Choose **Local playground** for offline play with switchable cursors.
+
+See the [Godot project guide](godot/README.md) for controls, networking, level editing, tests and release builds.
+
+## Legacy Electron prototype
+
+The following instructions apply only to the older LAN version. Its rooms are separate from Godot rooms.
+
 Tandem is a cooperative cursor game for one to eight players. Each player needs the Electron desktop app. The app bundles its own room service. On Apple silicon Macs, open **Tandem.app**. On 64-bit Windows PCs, extract the entire ZIP and open **Tandem.exe** from the extracted folder. Keep its supporting files together.
 
 ## Play together
