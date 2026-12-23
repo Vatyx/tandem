@@ -325,17 +325,30 @@ func draw_mechanisms() -> void:
 
 func draw_ropes() -> void:
 	for rope in board.ropes:
+		var grips := rope.points.duplicate()
+		if net.me:
+			for i in grips.size():
+				grips[i] = net.held_position(grips[i],rope.holders[i],Vector2.ONE*Board.Cord.RADIUS)
 		for i in rope.rest.size():
-			var a := rope.points[i]
-			var b := rope.points[i+1]
+			var a := grips[i]
+			var b := grips[i+1]
 			if rope.broken[i]:
 				draw_circle(a,14,Color("dc4848"),false,2)
 				draw_circle(b,14,Color("dc4848"),false,2)
 				continue
 			var tint := Color("a26134").lerp(Color("ed3544"),clampf(rope.tension(i),0,1))
-			draw_polyline(rope.paths[i],tint,Board.Cord.WIDTH,true)
+			var path := rope.paths[i]
+			if path.size()<2:
+				continue
+			if a!=path[0] or b!=path[-1]:
+				path = path.duplicate()
+				if board.clear_path(a,path[1]):
+					path[0] = a
+				if board.clear_path(b,path[-2]):
+					path[-1] = b
+			draw_polyline(path,tint,Board.Cord.WIDTH,true)
 		for i in rope.points.size():
-			var at := rope.points[i]
+			var at := grips[i]
 			var holder := rope.holders[i]
 			draw_circle(at,Board.Cord.RADIUS,COLORS[holder] if holder >= 0 else Color("a26134"))
 			draw_circle(at,6,Color.WHITE)
@@ -366,7 +379,7 @@ func _draw() -> void:
 		if bounds:
 			draw_rect(wall,Color("1365ce"),false,2)
 	for i in TOYS.size():
-		sprite(TOYS[i],board.toys[i],1,Color.WHITE,[-0.2,0.16,-0.12,0.0][i])
+		sprite(TOYS[i],net.toy_position(i),1,Color.WHITE,[-0.2,0.16,-0.12,0.0][i])
 		if bounds:
 			draw_circle(board.toys[i],Board.RADII[i],Color("8127da"),false,2)
 			draw_rect(Rect2(board.toys[i]-Vector2.ONE*Board.RADII[i],Vector2.ONE*Board.RADII[i]*2),Color("d74a00"),false,1)

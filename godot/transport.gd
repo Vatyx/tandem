@@ -9,15 +9,23 @@ var deadline := 0
 var links := {}
 var channels := {}
 var online := false
+var last_keyframe := 0
+var endpoint := ""
+var retry_at := 0
 
 func start(url: String, action: String, code: String) -> void:
 	close()
+	endpoint = url
+	retry_at = 0
+	hello = {"t":action,"code":code,"version":1}
+	deadline = Time.get_ticks_msec()+95000
+	open_socket()
+
+func open_socket() -> void:
 	socket = WebSocketPeer.new()
 	socket.inbound_buffer_size = 1024*1024
 	socket.max_queued_packets = 512
-	hello = {"t":action,"code":code,"version":1}
-	deadline = Time.get_ticks_msec()+95000
-	if socket.connect_to_url(url) != OK:
+	if socket.connect_to_url(endpoint) != OK:
 		fail("Unable to connect. Check the server address.")
 
 func remove_peer(id: int) -> void:
@@ -100,7 +108,7 @@ func direct_count() -> int:
 			count += 1
 	return count
 
-func pose(data: Dictionary, count: int) -> void:
+func pose(data: Dictionary, count: int, force_relay: bool) -> bool:
 	var direct := []
 	var encoded := JSON.stringify(data).to_utf8_buffer()
 	for id in channels:
@@ -108,25 +116,44 @@ func pose(data: Dictionary, count: int) -> void:
 		if channel.get_ready_state()==WebRTCDataChannel.STATE_OPEN and channel.put_packet(encoded)==OK:
 			direct.append(id)
 	# Periodic relay keyframes cover a stalled or half-open data channel.
-	if int(data.seq)%15==0:
+	var now := Time.get_ticks_msec()
+	if force_relay or now-last_keyframe>=500:
+		last_keyframe = now
 		direct.clear()
 	if direct.size()<count:
 		data.direct = direct
+		if not force_relay and socket and socket.get_current_outbound_buffered_amount()>8192:
+			return false
 		send(data)
+		return true
+	return false
 
 func poll() -> void:
 	if not socket:
 		return
-	socket.poll()
 	if not online and Time.get_ticks_msec()>deadline:
 		fail("Timed out connecting to the room server.")
 		return
+	if retry_at>0:
+		if Time.get_ticks_msec()<retry_at:
+			return
+		retry_at = 0
+		open_socket()
+		if not socket:
+			return
+	socket.poll()
 	match socket.get_ready_state():
 		WebSocketPeer.STATE_CLOSED:
+			# A sleeping service can reject the upgrade while it starts.
+			# Never replay a create request once it has reached the server.
+			if not online and not hello.is_empty() and endpoint.begins_with("wss://"):
+				retry_at = Time.get_ticks_msec()+1500
+				return
 			fail("Server unavailable or disconnected. Try again.")
 			return
 		WebSocketPeer.STATE_OPEN:
 			if not hello.is_empty():
+				socket.set_no_delay(true)
 				send(hello)
 				hello = {}
 			while socket and socket.get_available_packet_count():

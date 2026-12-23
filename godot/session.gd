@@ -19,7 +19,16 @@ var pushes := {}
 var last_seq := {}
 var samples := {}
 var seq := 0
+const Track = preload("res://cursor_track.gd")
+const DIRECT_RATE := 240.0
+const RELAY_RATE := 120.0
+var clock := 0.0
 var timer := 0.0
+var world_timer := 0.0
+var last_sent := Vector2.INF
+var last_motion := 0.0
+var push_timer := 0.0
+var budget := 24.0
 var pending := 0
 
 func _init(model: Board) -> void:
@@ -69,6 +78,7 @@ func roster(m: Dictionary) -> void:
 		board.reset(ids.size())
 		pending = 0
 		pushes.clear()
+		last_sent = Vector2.INF
 		last_seq.clear()
 		samples.clear()
 	else:
@@ -76,6 +86,11 @@ func roster(m: Dictionary) -> void:
 		for id in ids:
 			var old := previous.find(id)
 			board.players.append(positions[old] if old>=0 else Board.SPAWNS[board.players.size()])
+	for id in samples.keys():
+		if not id in ids:
+			samples.erase(id)
+			last_seq.erase(id)
+			pushes.erase(id)
 	board.active = ids.find(me)
 	if board.carried>=0 and board.carried<previous.size():
 		board.carried = ids.find(previous[board.carried])
@@ -96,6 +111,7 @@ func hold_key() -> String:
 	return ""
 
 func send_hold() -> void:
+	budget -= 1
 	pending += 1
 	link.send({"t":"hold","key":hold_key(),"epoch":epoch})
 
@@ -131,27 +147,34 @@ static func xy(v: Vector2) -> Array:
 static func valid(p) -> bool:
 	return p is Array and p.size()==2 and p[0] is float and p[1] is float and absf(p[0])<=4096 and absf(p[1])<=4096
 
-func send_frame() -> void:
+func flush_pushes() -> void:
 	for id in pushes:
 		link.send({"t":"push","epoch":epoch,"to":id,"d":xy(pushes[id])})
+		budget -= 1
 	pushes.clear()
-	seq += 1
-	var state := {"t":"pose","seq":seq,"epoch":epoch,"p":xy(board.players[board.active])}
+	push_timer = 0.0
+
+func send_frame(force_relay := true) -> void:
+	seq = maxi(seq+1,Track.CLOCK_BASE+Time.get_ticks_usec())
+	last_sent = board.players[board.active]
+	var state := {"t":"pose","seq":seq,"epoch":epoch,"p":xy(last_sent)}
 	if board.toy>=0:
 		state.item = xy(board.toys[board.toy])
-	link.pose(state,ids.size()-1)
-	if leader() and ids.size()>1 and seq%2==0:
-		var world := {"t":"world","epoch":epoch,"decks":[],"ropes":[],"toys":[]}
-		for toy in board.toys:
-			world.toys.append(xy(toy))
-		for deck in board.platforms:
-			world.decks.append(deck.distance)
-		for rope in board.ropes:
-			var entry := {"points":[],"broken":rope.broken}
-			for point in rope.points:
-				entry.points.append(xy(point))
-			world.ropes.append(entry)
-		link.send(world)
+	if link.pose(state,ids.size()-1,force_relay):
+		budget -= 1
+
+func send_world() -> void:
+	var world := {"t":"world","epoch":epoch,"decks":[],"ropes":[],"toys":[]}
+	for toy in board.toys:
+		world.toys.append(xy(toy))
+	for deck in board.platforms:
+		world.decks.append(deck.distance)
+	for rope in board.ropes:
+		var entry := {"points":[],"broken":rope.broken}
+		for point in rope.points:
+			entry.points.append(xy(point))
+		world.ropes.append(entry)
+	link.send(world)
 
 func world_snapshot(m: Dictionary) -> void:
 	if m.toys.size()!=board.toys.size() or m.ropes.size()!=board.ropes.size() or m.decks.size()!=board.platforms.size():
@@ -195,12 +218,9 @@ func receive(m: Dictionary) -> void:
 			if not valid(m.get("p")) or m.seq<=last_seq.get(sender,-1):
 				return
 			var pos := Vector2(m.p[0],m.p[1])
-			var velocity := Vector2.ZERO
-			if samples.has(sender):
-				var dt: float = (m.seq-last_seq[sender])/30.0
-				if dt>0 and dt<=0.2:
-					velocity = ((pos-samples[sender].pos)/dt).limit_length(2200)
-			samples[sender] = {"pos":pos,"velocity":velocity,"age":0.0}
+			if not samples.has(sender):
+				samples[sender] = Track.new()
+			samples[sender].push(int(m.seq),pos,clock)
 			last_seq[sender] = m.seq
 			board.players[ids.find(sender)] = pos
 			var key: String = holds.get(str(sender),"")
@@ -219,23 +239,60 @@ func display_position(index: int) -> Vector2:
 	var pos := board.players[index]
 	if ids.is_empty() or index==board.active or not samples.has(ids[index]):
 		return pos
-	var sample: Dictionary = samples[ids[index]]
-	if sample.pos!=pos:
+	var sample: Track = samples[ids[index]]
+	if sample.points[-1]!=pos:
 		return pos
-	var delta: Vector2 = sample.velocity * minf(sample.age,0.05)
+	var delta := sample.shown-pos
 	for axis in 2:
 		var direction := signf(delta[axis])
 		var gap := board.clearance(pos,Board.HALF,axis,direction)
 		pos[axis] += direction*minf(absf(delta[axis]),gap)
 	return pos
 
+# Draw held objects with the owner's visual displacement while preserving
+# authoritative coordinates for the solver and outgoing snapshots.
+func held_position(pos: Vector2, holder: int, half: Vector2) -> Vector2:
+	if ids.is_empty() or holder<0 or holder==board.active:
+		return pos
+	var offset := display_position(holder)-board.players[holder]
+	for axis in 2:
+		var direction := signf(offset[axis])
+		var gap := board.clearance(pos,half,axis,direction)
+		pos[axis] += direction*minf(absf(offset[axis]),gap)
+	return pos
+
+func toy_position(index: int) -> Vector2:
+	var owner = holds.find_key("toy:%d"%index)
+	if owner==null:
+		return board.toys[index]
+	return held_position(board.toys[index],ids.find(int(owner)),Vector2.ONE*Board.RADII[index])
+
 func tick(delta: float) -> void:
-	for sample in samples.values():
-		sample.age += delta
+	clock += delta
 	link.poll()
 	if ids.is_empty():
 		return
-	timer += delta
-	if timer>=1.0/30:
-		timer = fmod(timer,1.0/30)
-		send_frame()
+	for track in samples.values():
+		track.advance(clock,delta)
+	if ids.size()<2:
+		return
+	# Reserve room for 15 shared snapshots/s plus reliable hold messages
+	# under the service's 150 packet/s limit. Direct data bypasses it.
+	budget = minf(24.0,budget+delta*122.0)
+	world_timer += delta
+	if leader() and world_timer>=1.0/15:
+		world_timer = fmod(world_timer,1.0/15)
+		send_world()
+	push_timer += delta
+	if not pushes.is_empty() and push_timer>=maxf(1.0/60,pushes.size()/75.0) and budget>=pushes.size():
+		flush_pushes()
+	var direct := link.direct_count()==ids.size()-1
+	var interval := 1.0/DIRECT_RATE if direct else 1.0/RELAY_RATE
+	timer = minf(timer+delta,0.25)
+	if board.players[board.active]!=last_sent:
+		last_motion = clock
+	elif clock-last_motion>0.12:
+		interval = 0.2
+	if timer+0.000001>=interval and (direct or budget>=1.0):
+		timer = fmod(timer+0.000001,interval)
+		send_frame(false)

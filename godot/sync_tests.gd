@@ -18,12 +18,20 @@ func _initialize() -> void:
 	pose.seq = 2
 	pose.p = [430.0,350.0]
 	local.receive(pose)
-	local.tick(0.02)
+	local.tick(1.0/60)
+	local.tick(1.0/60)
+	assert(local.display_position(1).x>420 and local.display_position(1).x<430)
+	for frame in 3:
+		local.tick(1.0/60)
 	assert(local.display_position(1).x > 430.0)
 	assert(local.board.players[1].x==430.0)
 	pose.seq = 3
 	pose.p = [409.75,355.5]
 	local.receive(pose)
+	assert(local.board.players[1]==Vector2(409.75,355.5))
+	assert(local.display_position(0)==local.board.players[0])
+	for frame in 20:
+		local.tick(1.0/60)
 	assert(local.display_position(1)==Vector2(409.75,355.5))
 	pose.seq = 1
 	pose.p = [480.0,365.0]

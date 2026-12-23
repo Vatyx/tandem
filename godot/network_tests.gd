@@ -10,8 +10,15 @@ var direct := false
 var received := false
 var live_time := 0.0
 var sent := false
+var arrivals := 0
+var reported := false
+
+func count_pose(packet: Dictionary) -> void:
+	if packet.t=="pose" and live_time>0.5 and live_time<=2.5:
+		arrivals += 1
 
 func _initialize() -> void:
+	net.link.packet.connect(count_pose)
 	var args := OS.get_cmdline_user_args()
 	role = args[0]
 	net.disconnected.connect(func(reason): printerr(reason); quit(1))
@@ -36,10 +43,15 @@ func _process(delta: float) -> bool:
 		if net.link.direct_count()>0 and not direct:
 			direct = true
 			print("DIRECT")
+		if live_time>0.5 and live_time<2.6:
+			net.move(Vector2(0,sin(live_time*9)*delta*60))
+		if live_time>2.5 and not reported:
+			print("Active cursor packets per second ",arrivals/2.0)
+			reported = true
 		if role=="create":
 			if live_time<0.5:
 				net.move(Vector2(90*delta,0))
-			if net.last_seq.size()>0 and net.ids.size()==2 and board.players[1].y>370 and live_time>4:
+			if net.last_seq.size()>0 and net.ids.size()==2 and board.players[1].y>365 and live_time>4:
 				if OS.get_environment("EXPECT_DIRECT")=="1" and not direct:
 					printerr("Missing P2P")
 					quit(1)
